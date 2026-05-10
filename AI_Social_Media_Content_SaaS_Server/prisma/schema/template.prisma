@@ -1,0 +1,17 @@
+model Template {
+  id          String @id @default(uuid())
+
+  userId      String?
+  user        User? @relation(fields: [userId], references: [id])
+
+  name        String
+  description String?
+  type        ContentType
+
+  prompt      String
+
+  isPublic    Boolean @default(true)
+
+  createdAt DateTime @default(now())
+}
+

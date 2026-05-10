@@ -1,0 +1,10 @@
+model WorkflowStep {
+  id          String @id @default(uuid())
+
+  workflowId  String
+  workflow    Workflow @relation(fields: [workflowId], references: [id])
+
+  stepOrder   Int
+  prompt      String
+  model       String
+}

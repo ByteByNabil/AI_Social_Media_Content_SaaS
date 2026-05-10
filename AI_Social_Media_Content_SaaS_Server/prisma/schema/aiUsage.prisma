@@ -1,0 +1,13 @@
+model AIUsage {
+  id            String @id @default(uuid())
+
+  userId        String
+
+  provider      String
+  model         String
+
+  inputTokens   Int
+  outputTokens  Int
+
+  createdAt     DateTime @default(now())
+}

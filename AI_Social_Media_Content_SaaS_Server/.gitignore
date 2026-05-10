@@ -1,0 +1,17 @@
+node_modules
+
+# Keep environment variables out of version control
+.env
+
+# Build output
+dist
+
+# OS files
+.DS_Store
+
+# Vercel
+.vercel
+
+# Logs (generated at runtime)
+src/logs/*.log
+.vercel

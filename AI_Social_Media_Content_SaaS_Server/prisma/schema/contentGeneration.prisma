@@ -1,0 +1,28 @@
+model ContentGeneration {
+  id        String @id @default(uuid())
+
+  userId    String
+  user      User   @relation(fields: [userId], references: [id])
+
+  type      ContentType
+  prompt    String
+  result    String
+
+  tone      String?
+  platform  String?
+
+  tokensUsed Int?
+  model      String?
+
+  createdAt DateTime @default(now())
+}
+
+enum ContentType {
+  CAPTION
+  BLOG
+  AD_COPY
+  EMAIL
+  THREAD
+  HASHTAG
+  SCRIPT
+}

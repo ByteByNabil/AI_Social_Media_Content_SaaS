@@ -1,0 +1,11 @@
+model ActivityLog {
+  id          String @id @default(uuid())
+
+  userId      String?
+
+  action      String
+
+  metadata    Json?
+
+  createdAt   DateTime @default(now())
+}

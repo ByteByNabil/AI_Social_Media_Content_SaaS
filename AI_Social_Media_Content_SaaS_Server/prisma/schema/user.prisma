@@ -1,0 +1,39 @@
+model User {
+  id        String   @id @default(uuid())
+  name      String?
+  email     String   @unique
+  password  String?
+  image     String?
+
+  role      Role     @default(USER)
+  status    String   @default("ACTIVE")
+
+  emailVerified Boolean @default(false)
+
+  refreshToken  String?
+
+  subscription         Subscription?
+  contents             ContentGeneration[]
+  templates            Template[]
+  usage                UsageTracker[]
+  histories            History[]
+  teamMembers          TeamMember[]
+  teams                Team[]
+  workflows            Workflow[]
+  marketplaceTemplates MarketplaceTemplate[]
+  aiAgents             AIAgent[]
+  aiChats              AIChat[]
+
+  // auth relations
+  sessions Session[]
+  accounts Account[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+enum Role {
+  USER
+  ADMIN
+  MANAGER
+}

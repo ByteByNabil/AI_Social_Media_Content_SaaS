@@ -1,0 +1,18 @@
+model TeamMember {
+  id        String @id @default(uuid())
+
+  teamId    String
+  userId    String
+
+  role      TeamRole
+
+  team      Team @relation(fields: [teamId], references: [id])
+  user      User @relation(fields: [userId], references: [id])
+}
+
+enum TeamRole {
+  OWNER
+  ADMIN
+  EDITOR
+  VIEWER
+}

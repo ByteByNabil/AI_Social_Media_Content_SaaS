@@ -1,0 +1,15 @@
+model MarketplaceTemplate {
+  id          String @id @default(uuid())
+
+  title       String
+  description String
+
+  creatorId   String
+  creator     User @relation(fields: [creatorId], references: [id])
+
+  price       Float @default(0)
+
+  downloads   Int @default(0)
+
+  createdAt   DateTime @default(now())
+}

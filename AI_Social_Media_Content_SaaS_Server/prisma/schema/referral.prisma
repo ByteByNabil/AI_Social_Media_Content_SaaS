@@ -1,0 +1,10 @@
+model Referral {
+  id            String @id @default(uuid())
+
+  referrerId    String
+  referredUserId String?
+
+  earnings      Float @default(0)
+
+  createdAt     DateTime @default(now())
+}

@@ -1,0 +1,11 @@
+model UsageTracker {
+  id        String @id @default(uuid())
+
+  userId    String
+  user      User   @relation(fields: [userId], references: [id])
+
+  type      String   // e.g. "CAPTION_GENERATION"
+  count     Int      @default(1)
+
+  resetDate      DateTime @default(now())
+}
