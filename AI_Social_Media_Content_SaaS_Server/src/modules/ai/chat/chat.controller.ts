@@ -55,13 +55,13 @@ export const streamMessageController = async (req: Request, res: Response) => {
 
   try {
     const title = await streamChatMessage(userId, chatId, message.trim(), plan, (chunk) => {
-      res.write(`data: ${JSON.stringify({ chunk })}\n\n`);
+      (res as any).write(`data: ${JSON.stringify({ chunk })}\n\n`);
     });
-    res.write(`data: ${JSON.stringify({ done: true, title })}\n\n`);
-    res.end();
+    (res as any).write(`data: ${JSON.stringify({ done: true, title })}\n\n`);
+    (res as any).end();
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : "Stream error";
-    res.write(`data: ${JSON.stringify({ error: msg })}\n\n`);
-    res.end();
+    (res as any).write(`data: ${JSON.stringify({ error: msg })}\n\n`);
+    (res as any).end();
   }
 };

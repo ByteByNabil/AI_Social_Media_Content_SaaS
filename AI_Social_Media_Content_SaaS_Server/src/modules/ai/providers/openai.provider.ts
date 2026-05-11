@@ -30,7 +30,7 @@ export const streamWithOpenAI = async (prompt: string, res: Response, model = "g
     const delta = chunk.choices[0]?.delta?.content ?? "";
     if (delta) {
       fullText += delta;
-      res.write(`data: ${JSON.stringify({ chunk: delta })}\n\n`);
+      (res as any).write(`data: ${JSON.stringify({ chunk: delta })}\n\n`);
     }
   }
   return fullText;

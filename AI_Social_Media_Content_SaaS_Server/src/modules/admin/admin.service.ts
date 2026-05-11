@@ -87,3 +87,23 @@ export const listAllSubscriptions = async (page = 1, limit = 20) => {
   ]);
   return { subscriptions, total };
 };
+
+export const changeUserRole = async (userId: string, newRole: "ADMIN" | "MANAGER" | "USER") => {
+  return prisma.user.update({ where: { id: userId }, data: { role: newRole } });
+};
+
+export const getGlobalContentLogs = async (page = 1, limit = 20) => {
+  const skip = (page - 1) * limit;
+  const [logs, total] = await Promise.all([
+    prisma.contentGeneration.findMany({
+      skip,
+      take: limit,
+      orderBy: { createdAt: "desc" },
+      include: {
+        user: { select: { id: true, name: true, email: true } },
+      },
+    }),
+    prisma.contentGeneration.count(),
+  ]);
+  return { logs, total };
+};

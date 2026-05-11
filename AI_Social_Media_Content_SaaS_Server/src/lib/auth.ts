@@ -1,3 +1,5 @@
+declare const require: any;
+
 import "dotenv/config";
 import { prisma } from "./prisma";
 import nodemailer from "nodemailer";
@@ -26,24 +28,43 @@ async function safeEmail(fn: () => Promise<void>, label: string) {
 }
 
 // ─── Better-auth initialization ───────────────────────────────────────────────
-// tsx handles ESM interop natively — no need for new Function() hack
+// Workaround for TypeScript compiling dynamic import() to require() in CommonJS environments.
+// Since better-auth is pure ESM, require() fails at runtime on Vercel.
+// We use a dummy require inside an unreachable block to force Vercel's bundler to include the packages.
+try {
+    if (false) {
+        require("better-auth");
+        require("better-auth/adapters/prisma");
+    }
+} catch (e) {}
+
+const dynamicImport = new Function("specifier", "return import(specifier)");
+
 let _auth: Awaited<ReturnType<typeof createAuth>> | null = null;
 
 async function createAuth() {
-    const { betterAuth } = await import("better-auth");
-    const { prismaAdapter } = await import("better-auth/adapters/prisma");
+    const { betterAuth } = await dynamicImport("better-auth");
+    const { prismaAdapter } = await dynamicImport("better-auth/adapters/prisma");
 
     return betterAuth({
         database: prismaAdapter(prisma, { provider: "postgresql" }),
 
         // ─── Trusted origins ─────────────────────────────────────────────────
         trustedOrigins: [
+            // Production URLs (from env vars)
             APP_URL,
+            process.env.CLIENT_URL ?? APP_URL,
+            process.env.BETTER_AUTH_URL ?? "",
+            // Hardcoded Vercel production URLs — ensures CORS works even when
+            // CLIENT_URL env var is missing from Vercel project settings
+            "https://ai-social-media-content-saas-client.vercel.app",
+            "https://ai-social-media-content-saa-s-serve.vercel.app",
+            // Local dev fallbacks
             "http://localhost:3000",
             "http://localhost:5000",
             "http://localhost:5173",
             "http://127.0.0.1:3000",
-        ],
+        ].filter(Boolean),
 
         // ─── Cookie settings ─────────────────────────────────────────────────
         advanced: {
@@ -59,8 +80,8 @@ async function createAuth() {
             deleteUser: {
                 enabled: true,
                 // Optionally add a hook to prevent accidental admin deletion
-                beforeDelete: async (user) => {
-                    if ((user as any).role === "ADMIN") {
+                beforeDelete: async (user: any) => {
+                    if (user.role === "ADMIN") {
                         throw new Error("Cannot delete an ADMIN account via this endpoint");
                     }
                 },
@@ -70,6 +91,7 @@ async function createAuth() {
                     type: "string",
                     defaultValue: "USER",
                     required: false,
+                    returned: true,   // ← expose in session.user so frontend can read it
                 },
                 phone: {
                     type: "string",
@@ -79,6 +101,7 @@ async function createAuth() {
                     type: "string",
                     defaultValue: "ACTIVE",
                     required: false,
+                    returned: true,   // ← expose in session.user
                 },
             },
         },
@@ -90,7 +113,7 @@ async function createAuth() {
             requireEmailVerification: isProd,
 
             // Password reset
-            sendResetPassword: async ({ user, url, token }) => {
+            sendResetPassword: async ({ user, url, token }: any) => {
                 const resetUrl = `${APP_URL}/reset-password?token=${token}`;
 
                 // ✅ Always log in dev so you can test without SMTP
@@ -142,7 +165,7 @@ async function createAuth() {
         emailVerification: {
             sendOnSignUp: true,
             autoSignInAfterVerification: true,
-            sendVerificationEmail: async ({ user, token }) => {
+            sendVerificationEmail: async ({ user, token }: any) => {
                 const verificationUrl = `${APP_URL}/verify-email?token=${token}`;
                 await safeEmail(async () => {
                     await transporter.sendMail({

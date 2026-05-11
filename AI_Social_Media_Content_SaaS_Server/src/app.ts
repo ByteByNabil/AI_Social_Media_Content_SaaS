@@ -1,3 +1,5 @@
+declare const require: any;
+
 import "dotenv/config";
 import express, { Application, Request, Response } from "express";
 import cors from "cors";
@@ -8,6 +10,13 @@ import cookieParser from "cookie-parser";
 import { getAuth } from "./lib/auth";
 import { errorHandler } from "./middlewares/errorHandler.middleware";
 import { globalLimiter } from "./middlewares/rateLimiter.middleware";
+
+// ─── Dummy Requires for Vercel Bundler ────────────────────────────────────────
+try {
+  if (false) {
+    require("better-auth/node");
+  }
+} catch (e) {}
 
 // Route imports
 import authRoutes from "./modules/auth/auth.router";
@@ -22,11 +31,40 @@ import teamRoutes from "./modules/teams/teams.router";
 import notificationRoutes from "./modules/notifications/notifications.router";
 import referralRoutes from "./modules/referral/referral.router";
 import adminRoutes from "./modules/admin/admin.router";
+import managerRoutes from "./modules/admin/manager.router";
 import { stripeWebhook } from "./modules/billing/webhook.controller";
 
 // ─── App ───────────────────────────────────────────────────────────────────────
 
 const app: Application = express();
+
+import { prisma } from "./lib/prisma";
+
+app.get("/api/debug-env", async (req, res) => {
+  let dbStatus = "unknown";
+  let dbError = null;
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    dbStatus = "connected";
+  } catch (err: any) {
+    dbStatus = "error";
+    dbError = err.message;
+  }
+
+  res.json({
+    has_DATABASE_URL: !!process.env.DATABASE_URL,
+    has_BETTER_AUTH_SECRET: !!process.env.BETTER_AUTH_SECRET,
+    has_BETTER_AUTH_URL: !!process.env.BETTER_AUTH_URL,
+    has_GOOGLE_CLIENT_ID: !!process.env.GOOGLE_CLIENT_ID,
+    has_GOOGLE_CLIENT_SECRET: !!process.env.GOOGLE_CLIENT_SECRET,
+    has_APP_URL: !!process.env.APP_URL,
+    has_CLIENT_URL: !!process.env.CLIENT_URL,
+    node_env: process.env.NODE_ENV,
+    db_status: dbStatus,
+    db_error: dbError
+  });
+});
+
 
 // ─── Stripe webhook — MUST come before json() middleware ──────────────────────
 app.post(
@@ -87,6 +125,7 @@ app.use("/api/teams", teamRoutes);
 app.use("/api/notifications", notificationRoutes);
 app.use("/api/referrals", referralRoutes);
 app.use("/api/admin", adminRoutes);
+app.use("/api/manager", managerRoutes);
 
 // ─── Health Check ─────────────────────────────────────────────────────────────
 app.get("/", (_req: Request, res: Response) => {
